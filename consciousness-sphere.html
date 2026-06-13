@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Consciousness Sphere</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #000008; overflow: hidden; font-family: 'Georgia', serif; }
+    canvas { display: block; }
+    #ui {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      color: rgba(255,255,255,0.75);
+      font-size: 13px;
+      line-height: 1.8;
+      pointer-events: none;
+    }
+    #ui h1 { font-size: 16px; color: #aad4ff; margin-bottom: 6px; letter-spacing: 1px; }
+    #ui p { color: rgba(255,255,255,0.45); font-size: 11px; }
+    #legend {
+      position: fixed;
+      bottom: 24px;
+      left: 20px;
+      color: rgba(255,255,255,0.5);
+      font-size: 11px;
+      line-height: 2;
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  </style>
+</head>
+<body>
+<div id="ui">
+  <h1>CONSCIOUSNESS SPHERE</h1>
+  Radial · Associative · Non-Linear<br/>
+  <p>Drag to rotate &nbsp;·&nbsp; Scroll to zoom</p>
+</div>
+<div id="legend">
+  <span class="dot" style="background:#ffffff;"></span>Core — Central Self / Ground of Being<br/>
+  <span class="dot" style="background:#4488ff;"></span>Primary Nodes — Major Domains (Faith, Work, Identity…)<br/>
+  <span class="dot" style="background:#ff8844;"></span>Secondary Nodes — Concepts, Memories, Patterns<br/>
+  <span class="dot" style="background:#44ffaa;"></span>Surface Shell — Outer awareness / perception layer<br/>
+  <span class="dot" style="background:rgba(100,160,255,0.4);"></span>Connections — Associative threads
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// --- Scene Setup ---
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000008);
+scene.fog = new THREE.FogExp2(0x000010, 0.018);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 500);
+camera.position.set(0, 0, 38);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.minDistance = 10;
+controls.maxDistance = 80;
+
+// --- Lighting ---
+scene.add(new THREE.AmbientLight(0x112244, 1.5));
+const coreLight = new THREE.PointLight(0x6699ff, 4, 40);
+scene.add(coreLight);
+const warmLight = new THREE.PointLight(0xff9944, 1.5, 30);
+warmLight.position.set(10, 8, 5);
+scene.add(warmLight);
+
+// --- Core ---
+const coreMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  emissive: 0x8888ff,
+  emissiveIntensity: 2,
+  roughness: 0.1,
+  metalness: 0.4,
+});
+const core = new THREE.Mesh(new THREE.SphereGeometry(0.6, 32, 32), coreMat);
+scene.add(core);
+
+// Pulsing glow around core
+const glowMat = new THREE.MeshBasicMaterial({ color: 0x4466ff, transparent: true, opacity: 0.12, side: THREE.BackSide });
+const glowMesh = new THREE.Mesh(new THREE.SphereGeometry(1.2, 32, 32), glowMat);
+scene.add(glowMesh);
+
+// --- Dyson Shell (outer sphere wireframe) ---
+const shellGeo = new THREE.SphereGeometry(18, 48, 48);
+const shellMat = new THREE.MeshBasicMaterial({
+  color: 0x223355,
+  wireframe: true,
+  transparent: true,
+  opacity: 0.12,
+});
+const shell = new THREE.Mesh(shellGeo, shellMat);
+scene.add(shell);
+
+// Inner shell
+const innerShellMat = new THREE.MeshBasicMaterial({
+  color: 0x334466,
+  wireframe: true,
+  transparent: true,
+  opacity: 0.07,
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(12, 32, 32), innerShellMat));
+
+// --- Node Domains ---
+const domainLabels = [
+  'Faith', 'Identity', 'Work', 'Creativity',
+  'Memory', 'Relationships', 'Purpose', 'Perception'
+];
+
+const primaryNodes = [];
+const secondaryNodes = [];
+const allNodePositions = [];
+
+function randomOnSphere(r) {
+  const u = Math.random(), v = Math.random();
+  const theta = 2 * Math.PI * u;
+  const phi = Math.acos(2 * v - 1);
+  return new THREE.Vector3(
+    r * Math.sin(phi) * Math.cos(theta),
+    r * Math.sin(phi) * Math.sin(theta),
+    r * Math.cos(phi)
+  );
+}
+
+// Primary nodes — orbit radius 7-9
+const primaryMat = new THREE.MeshStandardMaterial({ color: 0x4488ff, emissive: 0x2244aa, emissiveIntensity: 1.2, roughness: 0.3 });
+for (let i = 0; i < 8; i++) {
+  const pos = randomOnSphere(7 + Math.random() * 2);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), primaryMat.clone());
+  mesh.position.copy(pos);
+  mesh.userData = { basePos: pos.clone(), phase: Math.random() * Math.PI * 2, speed: 0.3 + Math.random() * 0.3, label: domainLabels[i] };
+  scene.add(mesh);
+  primaryNodes.push(mesh);
+  allNodePositions.push(pos);
+}
+
+// Secondary nodes — orbit radius 12-16
+const secondaryMat = new THREE.MeshStandardMaterial({ color: 0xff8844, emissive: 0x883322, emissiveIntensity: 0.8, roughness: 0.5 });
+for (let i = 0; i < 28; i++) {
+  const pos = randomOnSphere(11 + Math.random() * 5);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), secondaryMat.clone());
+  mesh.position.copy(pos);
+  mesh.userData = { basePos: pos.clone(), phase: Math.random() * Math.PI * 2, speed: 0.2 + Math.random() * 0.5 };
+  scene.add(mesh);
+  secondaryNodes.push(mesh);
+  allNodePositions.push(pos);
+}
+
+// Surface nodes — near shell
+const surfaceMat = new THREE.MeshStandardMaterial({ color: 0x44ffaa, emissive: 0x228855, emissiveIntensity: 0.6, roughness: 0.6 });
+for (let i = 0; i < 16; i++) {
+  const pos = randomOnSphere(16.5 + Math.random() * 1);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), surfaceMat.clone());
+  mesh.position.copy(pos);
+  mesh.userData = { basePos: pos.clone(), phase: Math.random() * Math.PI * 2, speed: 0.1 + Math.random() * 0.2 };
+  scene.add(mesh);
+  allNodePositions.push(pos);
+}
+
+// --- Connections (lines from core to primary, primary to secondary) ---
+const lineMat = new THREE.LineBasicMaterial({ color: 0x4466aa, transparent: true, opacity: 0.25 });
+const pulseLineMat = new THREE.LineBasicMaterial({ color: 0xaaddff, transparent: true, opacity: 0.6 });
+
+function makeLine(a, b, mat) {
+  const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+  return new THREE.Line(geo, mat);
+}
+
+// Core to each primary
+const coreToP = primaryNodes.map(n => makeLine(new THREE.Vector3(0,0,0), n.position, lineMat.clone()));
+coreToP.forEach(l => scene.add(l));
+
+// Primary to nearby secondaries
+const pToS = [];
+primaryNodes.forEach(p => {
+  secondaryNodes.forEach(s => {
+    if (p.position.distanceTo(s.position) < 6) {
+      const l = makeLine(p.position, s.position, lineMat.clone());
+      pToS.push(l);
+      scene.add(l);
+    }
+  });
+});
+
+// --- Radial pulse rings ---
+const ringGeo = new THREE.RingGeometry(0.5, 0.55, 64);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x6699ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide });
+const rings = [];
+for (let i = 0; i < 3; i++) {
+  const r = new THREE.Mesh(ringGeo, ringMat.clone());
+  r.rotation.x = Math.PI / 2;
+  r.userData = { phase: (i / 3) * Math.PI * 2 };
+  scene.add(r);
+  rings.push(r);
+}
+
+// --- Floating particles (thoughts) ---
+const particleCount = 400;
+const pPositions = new Float32Array(particleCount * 3);
+const pSpeeds = [];
+for (let i = 0; i < particleCount; i++) {
+  const pos = randomOnSphere(2 + Math.random() * 17);
+  pPositions[i * 3] = pos.x;
+  pPositions[i * 3 + 1] = pos.y;
+  pPositions[i * 3 + 2] = pos.z;
+  pSpeeds.push({ theta: Math.random() * Math.PI * 2, phi: Math.random() * Math.PI, r: pos.length(), speed: 0.001 + Math.random() * 0.003 });
+}
+const particleGeo = new THREE.BufferGeometry();
+particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+const particleMat = new THREE.PointsMaterial({ color: 0x8899cc, size: 0.08, transparent: true, opacity: 0.5 });
+scene.add(new THREE.Points(particleGeo, particleMat));
+
+// --- Animation ---
+const clock = new THREE.Clock();
+
+function updateLine(line, a, b) {
+  const pos = line.geometry.attributes.position;
+  pos.setXYZ(0, a.x, a.y, a.z);
+  pos.setXYZ(1, b.x, b.y, b.z);
+  pos.needsUpdate = true;
+}
+
+let pulseTarget = 0;
+let pulseTime = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  // Core pulse
+  const pulse = 1 + 0.15 * Math.sin(t * 2.5);
+  core.scale.setScalar(pulse);
+  glowMesh.scale.setScalar(pulse * 1.1);
+  coreLight.intensity = 3 + Math.sin(t * 2.5) * 1.2;
+
+  // Shells slow rotation
+  shell.rotation.y = t * 0.015;
+  shell.rotation.x = t * 0.008;
+
+  // Primary nodes float
+  primaryNodes.forEach((n, i) => {
+    const bp = n.userData.basePos;
+    const ph = n.userData.phase;
+    const sp = n.userData.speed;
+    n.position.set(
+      bp.x + Math.sin(t * sp + ph) * 0.5,
+      bp.y + Math.cos(t * sp * 0.7 + ph) * 0.5,
+      bp.z + Math.sin(t * sp * 0.5 + ph + 1) * 0.4
+    );
+    updateLine(coreToP[i], new THREE.Vector3(0,0,0), n.position);
+  });
+
+  // Secondary nodes float
+  secondaryNodes.forEach(n => {
+    const bp = n.userData.basePos;
+    const ph = n.userData.phase;
+    const sp = n.userData.speed;
+    n.position.set(
+      bp.x + Math.sin(t * sp + ph) * 0.3,
+      bp.y + Math.cos(t * sp * 0.8 + ph) * 0.3,
+      bp.z + Math.sin(t * sp * 0.6 + ph + 2) * 0.25
+    );
+  });
+
+  // Pulse rings expand outward
+  rings.forEach((r, i) => {
+    const ph = r.userData.phase;
+    const cycle = (t * 0.6 + ph / (Math.PI * 2)) % 1;
+    const s = cycle * 20;
+    r.scale.setScalar(s);
+    r.material.opacity = (1 - cycle) * 0.4;
+    r.rotation.y = t * 0.3 + i;
+    r.rotation.z = t * 0.2 + i * 0.5;
+  });
+
+  // Particles drift
+  for (let i = 0; i < particleCount; i++) {
+    pSpeeds[i].theta += pSpeeds[i].speed;
+    const { theta, phi, r } = pSpeeds[i];
+    pPositions[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+    pPositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+    pPositions[i * 3 + 2] = r * Math.cos(phi);
+  }
+  particleGeo.attributes.position.needsUpdate = true;
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
